@@ -35,3 +35,30 @@ what surprised you -
 	to reach the return address. 24 bytes of precise padding, and then you control
 	where the CPU goes next. The fact that one wrong byte crashes it but the right
 	byte redirects execution completely — that was unexpected.
+
+Watching it in GDB - 
+	About the memory dump - I ran x/32sb $rsp and saw the raw stack contents after the payload
+	was loaded.The first 24 bytes were all 0x41 - Thats all ASCII code for 'A'.Then at offset
+	24,bytes 76 11 40 00 00 00 00 00 appeared - thats the address of 'secret()' stored in 
+	little-endian format (lowesr byte first).This is the moment you can see your exploit 
+	physically sitting in memory, not just working in theory.
+
+	About RBP holding 0x4141414141414141 - After continuning execution,the registers panel 
+	showed RBP had become 0x4141414141414141.RBP is the base pointer register - the cpu loads
+	it from the stack during function cleanup.Since you overwrote that part of the stack with 
+	A's, the cpu loaded your A's into its won register.This shows the overflow didn't just 
+	touch one value - it corrupted the entire stack frame.The CPU was carrying garbage data 
+	inside itself
+
+	About RSI showing '*secr':** - RSI register showed 0x72636573202a2a2a which GDB secoded 
+	as the string *** secr - the beginning of *** secret function called! ***.This is the 
+	proof that secret() actually executed.The function that hade zero calls  to it anywhere 
+	in the source code ran becuase i redirected the CPU to it by overwriting one 8-byte 
+	value on the stack 
+	
+	About the SIGILL crash - After secret() ran, the program crashed with SIGILL illegal 
+	instruction.This happened because secret() tried to return, but it return address was 
+	also garbage from my overflow.In a real exploit this would be fixed by carefully 
+	controlling every value on the stack so  the program continues running cleanly after 
+	my playload executes the crash here just means the exploit was dirty - but it already 
+	succeeded before the crash happened
