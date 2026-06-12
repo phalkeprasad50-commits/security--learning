@@ -62,3 +62,37 @@ Watching it in GDB -
 	controlling every value on the stack so  the program continues running cleanly after 
 	my playload executes the crash here just means the exploit was dirty - but it already 
 	succeeded before the crash happened
+
+Modern Protections - why this exploit fails 
+
+	1-The checksec compariosn table 
+
+
+
+
+
+
+
+
+
+
+	2- Stack Canart - A canary is a random secret value the compiler places right before 
+				the return address.When your function returns, it checks if that 
+				value is still intact.Your payload's 24 A's overwrote the canary 
+				along with the return address-but the program caught it before 
+				trying to use the corrupted return address,and killed itself 
+				with "Stack smashing detected." This means the same exploit that
+				worked yesterday gets stopped one step either today- the canary
+				check happens before the return 
+	3- PIE/ASLR -  PIE makes the program load at a different base address every time it 
+			    runs - you saw secret at completely different addresses across two 
+			    runs (0x56ace8be81a9 vs 0x5b6bf35a11a9). But you noticed the last 3 
+			    hex digits (1a9) stayed identical both times. That's because ASLR 
+			    randomizes the base address, but the offset of each function from that 
+			    base is fixed at compile time. This means if an attacker can leak even 
+			    one address from a running program, they can calculate every other 
+			    address by adding known offsets.	 
+	4- NX- NX marks the stack as non executable meaning even if an attacker gets code 
+		     onto the stack, the CPU refuses to run it as istructions - this is why modern 
+	   expolits dont inject raw shellcode onto the stack, and insted reuse existing executable
+	  code already in the program 
